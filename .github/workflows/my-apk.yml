@@ -1,0 +1,43 @@
+name: My APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up Java and Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: my-apk
+          persist-configuration-cache: 'false'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Install Android tools
+        shell: bash
+        run: android --sdk="$ANDROID_HOME" --no-metrics sdk install platform-tools < <(yes)
+
+      - name: Build APK
+        run: ./gradlew :androidApp:assembleStandardDebug --no-daemon --no-scan
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Metrolist-apk
+          path: androidApp/build/outputs/apk/standard/debug/*.apk
+          if-no-files-found: error
